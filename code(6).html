@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ипотечный калькулятор</title>
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"></script>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --text: #1d1d1f;
+      --muted: #86868b;
+      --border: rgba(0, 0, 0, 0.06);
+      --accent: #0071e3;
+      --accent-soft: rgba(0, 113, 227, 0.1);
+      --green: #34c759;
+      --orange: #ff9500;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 18px 16px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      padding: 2px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .property-badge {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .segmented {
+      position: relative;
+      display: grid;
+      background: #e9e9ee;
+      padding: 3px;
+      border-radius: 12px;
+      user-select: none;
+    }
+
+    .segmented.cols-2 { grid-template-columns: repeat(2, 1fr); }
+
+    .segmented-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      bottom: 3px;
+      width: calc(50% - 3px);
+      background: #ffffff;
+      border-radius: 9px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+      pointer-events: none;
+    }
+
+    .segmented button {
+      position: relative;
+      z-index: 1;
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.2s;
+      font-family: inherit;
+    }
+
+    .segmented button.active { color: var(--text); }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .programs-card {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .programs-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .programs-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .programs-hint {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kids-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .kid-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 4px;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .kid-btn strong {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .kid-btn small {
+      font-size: 10px;
+      font-weight: 500;
+      opacity: 0.72;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kid-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .other-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .prog-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .prog-btn.active {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+
+    .hero {
+      text-align: center;
+      padding: 22px 20px 18px;
+    }
+
+    .hero-label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .hero-amount {
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.08;
+    }
+
+    .hero-amount span {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .hero-meta {
+      margin-top: 10px;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg);
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill.blue { background: var(--accent-soft); color: var(--accent); }
+    .pill.warn { background: rgba(255, 149, 0, 0.14); color: #b26400; }
+
+    .breakdown { margin-top: 18px; text-align: left; }
+
+    .bar-track {
+      height: 8px;
+      background: #e9e9ee;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .bar-principal { background: var(--accent); height: 100%; transition: width 0.25s ease; }
+    .bar-interest { background: var(--orange); height: 100%; transition: width 0.25s ease; }
+
+    .bar-legend {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-legend strong { color: var(--text); font-weight: 600; }
+
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .control-group { display: flex; flex-direction: column; gap: 18px; }
+    .control-row { display: flex; flex-direction: column; gap: 8px; }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .control-title { font-size: 14px; color: var(--muted); font-weight: 500; }
+
+    .input-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 5px 9px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .input-chip:focus-within {
+      background: #ffffff;
+      border-color: rgba(0, 113, 227, 0.45);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.12);
+    }
+
+    .num-input {
+      width: 96px;
+      border: none;
+      background: transparent;
+      text-align: right;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      padding: 0;
+    }
+
+    .num-input.short { width: 58px; }
+    .unit { font-size: 12px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #e5e5ea;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+      cursor: grab;
+    }
+
+    .feature-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .feature-title { font-size: 15px; font-weight: 600; }
+    .feature-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .switch { position: relative; display: inline-block; width: 46px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider-toggle {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #e5e5ea;
+      transition: 0.25s;
+      border-radius: 999px;
+    }
+    .slider-toggle::before {
+      content: "";
+      position: absolute;
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background: white;
+      transition: 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+    }
+    .switch input:checked + .slider-toggle { background: var(--green); }
+    .switch input:checked + .slider-toggle::before { transform: translateX(18px); }
+
+    .collapsible { display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .collapsible.open { display: block; }
+
+    .result-callout {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      font-size: 13px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .client-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(160deg, #ffffff 0%, #f9fafc 100%);
+      border-radius: 26px;
+      padding: 24px 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.03);
+      border: 1px solid rgba(0, 0, 0, 0.07);
+    }
+
+    .client-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+    .client-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+    .client-object { margin: 4px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .client-program { padding: 6px 11px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+    .client-hero { padding: 16px 0 18px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .client-hero-label { font-size: 12px; color: var(--muted); }
+    .client-hero-val { font-size: 38px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+    .client-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 12px; margin-top: 18px; }
+    .client-item-label { font-size: 11px; color: var(--muted); }
+    .client-item-val { font-size: 15px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .client-notes { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .client-note { font-size: 12px; line-height: 1.4; padding: 10px 12px; border-radius: 12px; background: var(--bg); color: var(--text); }
+
+    .client-footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); gap: 8px; }
+
+    .export-panel { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .export-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .export-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .export-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .cta-btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 15px 20px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      color: #ffffff;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 113, 227, 0.22);
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.2s ease;
+    }
+
+    .cta-btn.compact { padding: 13px 14px; font-size: 14px; }
+    .cta-btn.secondary { background: #ffffff; color: var(--text); box-shadow: var(--shadow); border: 1px solid var(--border); }
+    .cta-btn:active { transform: scale(0.985); }
+
+    .tab-pane { display: none; flex-direction: column; gap: 14px; }
+    .tab-pane.active { display: flex; }
+
+    .footnote { text-align: center; font-size: 11px; color: var(--muted); line-height: 1.4; padding: 0 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Ипотека</h1>
+      <span class="property-badge" id="propertyTitle">Объект недвижимости</span>
+    </div>
+
+    <div class="segmented cols-2" id="viewTabs">
+      <div class="segmented-thumb" id="viewThumb"></div>
+      <button type="button" class="active" data-view="calc" data-index="0">Калькулятор</button>
+      <button type="button" data-view="card" data-index="1">Для клиента</button>
+    </div>
+
+    <!-- TAB 1: CALCULATOR -->
+    <div class="tab-pane active" id="pane-calc">
+      <div class="card hero">
+        <div class="hero-label">Ежемесячный платёж</div>
+        <div class="hero-amount"><span id="paymentValue">0</span> <span>₽/мес</span></div>
+        <div class="hero-meta">
+          <span class="pill blue" id="ratePill">Семейная · 10%</span>
+          <span class="pill" id="loanPill">Кредит 0 ₽</span>
+          <span class="pill warn" id="limitPill" style="display:none;">Лимит</span>
+        </div>
+
+        <div class="breakdown">
+          <div class="bar-track">
+            <div class="bar-principal" id="barPrincipal"></div>
+            <div class="bar-interest" id="barInterest"></div>
+          </div>
+          <div class="bar-legend">
+            <span><i class="dot" style="background: var(--accent)"></i>Тело: <strong id="principalText">0 ₽</strong></span>
+            <span><i class="dot" style="background: var(--orange)"></i>Проценты: <strong id="interestText">0 ₽</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card programs-card">
+        <div class="programs-head">
+          <span class="programs-title">Семейная ипотека · Тюмень</span>
+          <span class="programs-hint" id="capHint">до 6 млн ₽</span>
+        </div>
+        <div class="kids-grid" id="kidsGrid">
+          <button type="button" class="kid-btn active" data-preset="fam1"><strong>1</strong><small>10%</small></button>
+          <button type="button" class="kid-btn" data-preset="fam2"><strong>2</strong><small>8%</small></button>
+          <button type="button" class="kid-btn" data-preset="fam3"><strong>3</strong><small>6%</small></button>
+          <button type="button" class="kid-btn" data-preset="fam4"><strong>4</strong><small>4%</small></button>
+          <button type="button" class="kid-btn" data-preset="fam5"><strong>5+</strong><small>2%</small></button>
+        </div>
+        <div class="other-grid" id="otherGrid">
+          <button type="button" class="prog-btn" data-preset="it">IT · 6%</button>
+          <button type="button" class="prog-btn" data-preset="base">Базовая · 21%</button>
+          <button type="button" class="prog-btn" data-preset="zero">Рассрочка · 0%</button>
+        </div>
+      </div>
+
+      <div class="card control-group">
+        <div class="control-row">
+          <div class="control-head">
+            <span class="control-title">Стоимость объекта</span>
+            <div class="input-chip">
+              <input class="num-input" id="priceNum" type="text" inputmode="numeric" value="12 000 000" />
+              <span class="unit">₽</span>
+            </div>
+          </div>
+          <input type="range" id="priceRange" min="2000000" max="40000000" step="100000" value="12000000" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
+            <span class="control-title">Первый взнос <span class="unit" id="downPctLabel">(20%)</span></span>
+            <div class="input-chip">
+              <input class="num-input" id="downNum" type="text" inputmode="numeric" value="2 400 000" />
+              <span class="unit">₽</span>
+            </div>
+          </div>
+          <input type="range" id="downRange" min="0" max="80" step="1" value="20" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
+            <span class="control-title">Срок</span>
+            <div class="input-chip">
+              <input class="num-input short" id="yearsNum" type="number" inputmode="numeric" min="1" max="30" value="20" />
+              <span class="unit" id="yearsUnit">лет</span>
+            </div>
+          </div>
+          <input type="range" id="yearsRange" min="1" max="30" step="1" value="20" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
+            <span class="control-title">Ставка</span>
+            <div class="input-chip">
+              <input class="num-input short" id="rateNum" type="number" inputmode="decimal" min="0" max="40" step="0.1" value="10" />
+              <span class="unit">%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="feature-header">
+          <div>
+            <div class="feature-title">Сравнить с арендой</div>
+            <div class="feature-sub">Если сейчас снимаете жильё</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="rentToggle" />
+            <span class="slider-toggle"></span>
+          </label>
+        </div>
+        <div class="collapsible" id="rentPanel">
+          <div class="control-row">
+            <div class="control-head">
+              <span class="control-title">Текущая аренда</span>
+              <div class="input-chip">
+                <input class="num-input" id="rentNum" type="text" inputmode="numeric" value="55 000" />
+                <span class="unit">₽/мес</span>
+              </div>
+            </div>
+            <input type="range" id="rentRange" min="15000" max="200000" step="1000" value="55000" />
+          </div>
+          <div class="result-callout" id="rentResult"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="feature-header">
+          <div>
+            <div class="feature-title">Досрочное погашение</div>
+            <div class="feature-sub">Посчитаем экономию и новый срок</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="extraToggle" />
+            <span class="slider-toggle"></span>
+          </label>
+        </div>
+        <div class="collapsible" id="extraPanel">
+          <div class="control-row">
+            <div class="control-head">
+              <span class="control-title">Дополнительно в месяц</span>
+              <div class="input-chip">
+                <input class="num-input" id="extraNum" type="text" inputmode="numeric" value="15 000" />
+                <span class="unit">₽</span>
+              </div>
+            </div>
+            <input type="range" id="extraRange" min="0" max="100000" step="1000" value="15000" />
+          </div>
+          <div class="result-callout" id="extraResult"></div>
+        </div>
+      </div>
+
+      <button class="cta-btn" id="toCardBtn">Открыть карточку для клиента</button>
+    </div>
+
+    <!-- TAB 2: CLIENT SCREENSHOT CARD -->
+    <div class="tab-pane" id="pane-card">
+      <div class="client-card" id="clientCard">
+        <div class="client-top">
+          <div>
+            <div class="client-eyebrow">Предварительный расчёт</div>
+            <h2 class="client-object" id="cardObject">Объект недвижимости</h2>
+          </div>
+          <span class="client-program" id="cardProgram">Семейная · 10%</span>
+        </div>
+
+        <div class="client-hero">
+          <div class="client-hero-label">Ежемесячный платёж</div>
+          <div class="client-hero-val" id="cardPayment">0 ₽</div>
+        </div>
+
+        <div class="client-grid">
+          <div>
+            <div class="client-item-label">Стоимость</div>
+            <div class="client-item-val" id="cardPrice">0 ₽</div>
+          </div>
+          <div>
+            <div class="client-item-label">Первый взнос</div>
+            <div class="client-item-val" id="cardDown">0 ₽</div>
+          </div>
+          <div>
+            <div class="client-item-label">Сумма кредита</div>
+            <div class="client-item-val" id="cardLoan">0 ₽</div>
+          </div>
+          <div>
+            <div class="client-item-label">Срок</div>
+            <div class="client-item-val" id="cardYears">20 лет</div>
+          </div>
+          <div>
+            <div class="client-item-label">Переплата по %</div>
+            <div class="client-item-val" id="cardInterest">0 ₽</div>
+          </div>
+          <div>
+            <div class="client-item-label">Ставка</div>
+            <div class="client-item-val" id="cardRate">10%</div>
+          </div>
+        </div>
+
+        <div class="client-notes" id="cardNotes"></div>
+
+        <div class="client-footer">
+          <span id="cardAgent">Агент по недвижимости, Светлана</span>
+          <span>Тюмень</span>
+        </div>
+      </div>
+
+      <div class="card export-panel">
+        <div class="export-row">
+          <span class="export-label">Стиль карточки</span>
+          <div class="segmented cols-2" id="cardThemeTabs" style="width: 190px;">
+            <div class="segmented-thumb" id="cardThemeThumb"></div>
+            <button type="button" class="active" data-theme="light" data-index="0">Светлая</button>
+            <button type="button" data-theme="dark" data-index="1">Тёмная</button>
+          </div>
+        </div>
+
+        <div class="export-actions">
+          <button class="cta-btn compact" id="downloadPngBtn">Скачать PNG</button>
+          <button class="cta-btn secondary compact" id="sharePngBtn">Поделиться</button>
+        </div>
+      </div>
+
+      <button class="cta-btn secondary" id="copyTextBtn">Скопировать текст для переписки</button>
+      <button class="cta-btn secondary" id="backCalcBtn">Вернуться к расчёту</button>
+      <div class="footnote">PNG рендерится в 3x — если офлайн и библиотека не загрузится, сработает копирование текста.</div>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      title: "Объект недвижимости",
+      agent: "Агент по недвижимости, Светлана",
+      price: 12000000
+    };
+
+    const PRESETS = {
+      fam1: { label: "Семейная (1 ребёнок)", rate: 10, cap: 6e6 },
+      fam2: { label: "Семейная (2 детей)", rate: 8, cap: 8e6 },
+      fam3: { label: "Семейная (3 детей)", rate: 6, cap: 10e6 },
+      fam4: { label: "Семейная (4 детей)", rate: 4, cap: 10e6 },
+      fam5: { label: "Семейная (5+ детей)", rate: 2, cap: 10e6 },
+      it:   { label: "IT-ипотека", rate: 6, cap: null },
+      base: { label: "Базовая", rate: 21, cap: null },
+      zero: { label: "Рассрочка", rate: 0, cap: null }
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("title")) CONFIG.title = params.get("title");
+    if (params.get("agent")) CONFIG.agent = params.get("agent");
+    if (params.get("price")) CONFIG.price = Math.max(500000, Number(params.get("price")) || CONFIG.price);
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => Math.round(n).toLocaleString("ru-RU");
+    const parseNum = (v) => Number(String(v).replace(/[^\d.,-]/g, "").replace(",", ".")) || 0;
+    const fmtShort = (n) => {
+      if (n >= 1e6) return (n / 1e6).toFixed(n % 1e6 === 0 ? 0 : 1).replace(".", ",") + " млн ₽";
+      if (n >= 1e3) return Math.round(n / 1e3) + " тыс ₽";
+      return fmt(n) + " ₽";
+    };
+
+    function pluralYears(y) {
+      const m10 = y % 10, m100 = y % 100;
+      if (m10 === 1 && m100 !== 11) return `${y} год`;
+      if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return `${y} года`;
+      return `${y} лет`;
+    }
+
+    let state = {
+      preset: "fam1",
+      program: "Семейная (1 ребёнок)",
+      price: CONFIG.price,
+      downPct: 20,
+      years: 20,
+      rate: 10,
+      rent: 55000,
+      extra: 15000,
+      cardTheme: "light"
+    };
+
+    function applyPreset(presetKey) {
+      state.preset = presetKey;
+      const p = PRESETS[presetKey];
+      if (!p) return;
+      state.program = p.label;
+      state.rate = p.rate;
+      document.querySelectorAll(".kid-btn").forEach((b) => b.classList.toggle("active", b.dataset.preset === presetKey));
+      document.querySelectorAll(".prog-btn").forEach((b) => b.classList.toggle("active", b.dataset.preset === presetKey));
+    }
+
+    function calcMonthly(loan, annualRate, months) {
+      if (loan <= 0 || months <= 0) return 0;
+      if (annualRate === 0) return loan / months;
+      const r = annualRate / 100 / 12;
+      return loan * (r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
+    }
+
+    function simulateEarly(loan, annualRate, basePayment, extra) {
+      if (loan <= 0 || extra <= 0) return { months: 0, interest: 0 };
+      const r = annualRate / 100 / 12;
+      let balance = loan, months = 0, totalInterest = 0;
+      const payment = basePayment + extra;
+      while (balance > 1 && months < 600) {
+        const interest = balance * r;
+        totalInterest += interest;
+        balance = balance + interest - payment;
+        months++;
+      }
+      return { months, interest: totalInterest };
+    }
+
+    function syncControls(skipFocusId = null) {
+      const downPayment = state.price * (state.downPct / 100);
+      if (skipFocusId !== "priceNum") $("priceNum").value = fmt(state.price);
+      if (skipFocusId !== "downNum") $("downNum").value = fmt(downPayment);
+      if (skipFocusId !== "yearsNum") $("yearsNum").value = state.years;
+      if (skipFocusId !== "rateNum") $("rateNum").value = state.rate;
+      if (skipFocusId !== "rentNum") $("rentNum").value = fmt(state.rent);
+      if (skipFocusId !== "extraNum") $("extraNum").value = fmt(state.extra);
+
+      $("priceRange").value = Math.min(40000000, Math.max(2000000, state.price));
+      $("downRange").value = Math.min(80, Math.max(0, state.downPct));
+      $("yearsRange").value = Math.min(30, Math.max(1, state.years));
+      $("rentRange").value = Math.min(200000, Math.max(15000, state.rent));
+      $("extraRange").value = Math.min(100000, Math.max(0, state.extra));
+      $("downPctLabel").textContent = `(${state.downPct}%)`;
+      $("yearsUnit").textContent = pluralYears(state.years).split(" ")[1];
+    }
+
+    function applyCardTheme(theme) {
+      state.cardTheme = theme;
+      const card = $("clientCard");
+      const idx = theme === "dark" ? 1 : 0;
+      $("cardThemeThumb").style.transform = `translateX(${idx * 100}%)`;
+      document.querySelectorAll("#cardThemeTabs button").forEach((b) =>
+        b.classList.toggle("active", b.dataset.theme === theme)
+      );
+
+      if (theme === "dark") {
+        card.style.background = "linear-gradient(165deg, #1c1c1e 0%, #111113 100%)";
+        card.style.color = "#f5f5f7";
+        card.style.borderColor = "rgba(255,255,255,0.12)";
+        card.querySelectorAll(".client-eyebrow, .client-item-label, .client-footer").forEach((el) => (el.style.color = "#a1a1a6"));
+        card.querySelectorAll(".client-note").forEach((el) => {
+          el.style.background = "rgba(255,255,255,0.08)";
+          el.style.color = "#f5f5f7";
+        });
+      } else {
+        card.style.background = "linear-gradient(160deg, #ffffff 0%, #f9fafc 100%)";
+        card.style.color = "#1d1d1f";
+        card.style.borderColor = "rgba(0,0,0,0.07)";
+        card.querySelectorAll(".client-eyebrow, .client-item-label, .client-footer").forEach((el) => (el.style.color = ""));
+        card.querySelectorAll(".client-note").forEach((el) => {
+          el.style.background = "";
+          el.style.color = "";
+        });
+      }
+    }
+
+    function render() {
+      const months = state.years * 12;
+      const downPayment = state.price * (state.downPct / 100);
+      const loan = Math.max(0, state.price - downPayment);
+      const monthly = calcMonthly(loan, state.rate, months);
+      const totalInterest = Math.max(0, monthly * months - loan);
+
+      const presetCfg = PRESETS[state.preset];
+      const cap = presetCfg?.cap;
+      const overCap = Boolean(cap && loan > cap);
+
+      $("capHint").textContent = cap ? `лимит ${fmtShort(cap)}` : "без лимита";
+      $("paymentValue").textContent = fmt(monthly);
+      $("ratePill").textContent = `${state.program} · ${state.rate}%`;
+      $("loanPill").textContent = `Кредит ${fmtShort(loan)}`;
+      $("limitPill").style.display = overCap ? "inline-flex" : "none";
+      if (overCap) $("limitPill").textContent = `Лимит ${fmtShort(cap)}`;
+
+      const sum = loan + totalInterest || 1;
+      $("barPrincipal").style.width = `${(loan / sum) * 100}%`;
+      $("barInterest").style.width = `${(totalInterest / sum) * 100}%`;
+      $("principalText").textContent = fmtShort(loan);
+      $("interestText").textContent = fmtShort(totalInterest);
+
+      const rentDiff = monthly - state.rent;
+      const rentText = rentDiff <= 0
+        ? `Платёж на <strong>${fmt(Math.abs(rentDiff))} ₽ ниже</strong> текущей аренды.`
+        : `На <strong>${fmt(rentDiff)} ₽/мес больше</strong> аренды, но деньги остаются в активе.`;
+      $("rentResult").innerHTML = rentText;
+
+      let extraText = "Укажите сумму, чтобы оценить экономию.";
+      let earlySummary = "";
+      if (state.extra > 0 && loan > 0) {
+        const early = simulateEarly(loan, state.rate, monthly, state.extra);
+        const savedMonths = Math.max(0, months - early.months);
+        const savedYears = (savedMonths / 12).toFixed(1).replace(".0", "").replace(".", ",");
+        const savedInterest = Math.max(0, totalInterest - early.interest);
+        extraText = `Срок меньше примерно на <strong>${savedYears} г.</strong>, экономия на процентах — <strong>${fmtShort(savedInterest)}</strong>.`;
+        earlySummary = `Досрочно +${fmt(state.extra)} ₽/мес: экономия ~${fmtShort(savedInterest)} и минус ${savedYears} г.`;
+      }
+      $("extraResult").innerHTML = extraText;
+
+      document.querySelectorAll('input[type="range"]').forEach((inp) => {
+        const pct = Math.min(100, Math.max(0, ((inp.value - inp.min) / (inp.max - inp.min)) * 100));
+        inp.style.background = `linear-gradient(to right, #0071e3 ${pct}%, #e5e5ea ${pct}%)`;
+      });
+
+      $("cardObject").textContent = CONFIG.title;
+      $("cardProgram").textContent = `${state.program} · ${state.rate}%`;
+      $("cardPayment").textContent = `${fmt(monthly)} ₽/мес`;
+      $("cardPrice").textContent = `${fmt(state.price)} ₽`;
+      $("cardDown").textContent = `${fmt(downPayment)} ₽ (${state.downPct}%)`;
+      $("cardLoan").textContent = `${fmt(loan)} ₽`;
+      $("cardYears").textContent = pluralYears(state.years);
+      $("cardInterest").textContent = fmtShort(totalInterest);
+      $("cardRate").textContent = `${state.rate}%`;
+      $("cardAgent").textContent = CONFIG.agent;
+
+      const notes = [];
+      if (overCap) notes.push(`<div class="client-note">Сумма кредита выше лимита программы (${fmtShort(cap)}) — возможен комбо-расчёт.</div>`);
+      if ($("rentToggle").checked) notes.push(`<div class="client-note">Сравнение с арендой (${fmt(state.rent)} ₽): ${rentText}</div>`);
+      if ($("extraToggle").checked && earlySummary) notes.push(`<div class="client-note">${earlySummary}</div>`);
+      $("cardNotes").innerHTML = notes.join("");
+      applyCardTheme(state.cardTheme);
+    }
+
+    function setView(view) {
+      const idx = view === "card" ? 1 : 0;
+      $("viewThumb").style.transform = `translateX(${idx * 100}%)`;
+      document.querySelectorAll("#viewTabs button").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+      $("pane-calc").classList.toggle("active", view === "calc");
+      $("pane-card").classList.toggle("active", view === "card");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.querySelectorAll("#viewTabs button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+    $("toCardBtn").addEventListener("click", () => setView("card"));
+    $("backCalcBtn").addEventListener("click", () => setView("calc"));
+
+    document.querySelectorAll(".kid-btn, .prog-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyPreset(btn.dataset.preset);
+        syncControls();
+        render();
+      });
+    });
+
+    document.querySelectorAll("#cardThemeTabs button").forEach((btn) =>
+      btn.addEventListener("click", () => applyCardTheme(btn.dataset.theme))
+    );
+
+    $("priceRange").addEventListener("input", (e) => { state.price = Number(e.target.value); syncControls(); render(); });
+    $("downRange").addEventListener("input", (e) => { state.downPct = Number(e.target.value); syncControls(); render(); });
+    $("yearsRange").addEventListener("input", (e) => { state.years = Number(e.target.value); syncControls(); render(); });
+    $("rentRange").addEventListener("input", (e) => { state.rent = Number(e.target.value); syncControls(); render(); });
+    $("extraRange").addEventListener("input", (e) => { state.extra = Number(e.target.value); syncControls(); render(); });
+
+    $("priceNum").addEventListener("input", (e) => { state.price = Math.max(0, parseNum(e.target.value)); syncControls("priceNum"); render(); });
+    $("downNum").addEventListener("input", (e) => {
+      const val = Math.max(0, parseNum(e.target.value));
+      state.downPct = state.price > 0 ? Math.min(95, Math.round((val / state.price) * 1000) / 10) : 0;
+      syncControls("downNum");
+      render();
+    });
+    $("yearsNum").addEventListener("change", (e) => { state.years = Math.min(30, Math.max(1, Math.round(parseNum(e.target.value) || 1))); syncControls(); render(); });
+    $("rateNum").addEventListener("change", (e) => {
+      state.rate = Math.min(40, Math.max(0, Number(parseNum(e.target.value).toFixed(2))));
+      state.preset = null;
+      state.program = "Своя ставка";
+      document.querySelectorAll(".kid-btn, .prog-btn").forEach((b) => b.classList.remove("active"));
+      syncControls();
+      render();
+    });
+    $("rentNum").addEventListener("input", (e) => { state.rent = Math.max(0, parseNum(e.target.value)); syncControls("rentNum"); render(); });
+    $("extraNum").addEventListener("input", (e) => { state.extra = Math.max(0, parseNum(e.target.value)); syncControls("extraNum"); render(); });
+
+    $("rentToggle").addEventListener("change", () => { $("rentPanel").classList.toggle("open", $("rentToggle").checked); render(); });
+    $("extraToggle").addEventListener("change", () => { $("extraPanel").classList.toggle("open", $("extraToggle").checked); render(); });
+
+    async function renderCardBlob() {
+      if (!window.htmlToImage) return null;
+      return await window.htmlToImage.toBlob($("clientCard"), {
+        pixelRatio: 3,
+        backgroundColor: state.cardTheme === "dark" ? "#0b0b0d" : "#f5f5f7",
+        style: { margin: "0" }
+      });
+    }
+
+    $("downloadPngBtn").addEventListener("click", async () => {
+      const btn = $("downloadPngBtn");
+      const blob = await renderCardBlob();
+      if (!blob) { $("copyTextBtn").click(); return; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ipoteka-tyumen-${Date.now()}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+      const orig = btn.textContent;
+      btn.textContent = "Готово ✓";
+      setTimeout(() => (btn.textContent = orig), 1400);
+    });
+
+    $("sharePngBtn").addEventListener("click", async () => {
+      const blob = await renderCardBlob();
+      const file = blob ? new File([blob], "raschet-ipoteki.png", { type: "image/png" }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: CONFIG.title });
+      } else {
+        $("copyTextBtn").click();
+      }
+    });
+
+    $("copyTextBtn").addEventListener("click", async () => {
+      const months = state.years * 12;
+      const downPayment = state.price * (state.downPct / 100);
+      const loan = Math.max(0, state.price - downPayment);
+      const monthly = calcMonthly(loan, state.rate, months);
+      const text = [
+        `${CONFIG.title} (Тюмень) — расчёт ипотеки`,
+        `Программа: ${state.program} (${state.rate}%)`,
+        `Стоимость: ${fmt(state.price)} ₽`,
+        `Первый взнос: ${fmt(downPayment)} ₽ (${state.downPct}%)`,
+        `Кредит: ${fmt(loan)} ₽ на ${pluralYears(state.years)}`,
+        `Платёж: ${fmt(monthly)} ₽/мес`,
+        CONFIG.agent
+      ].join("\n");
+      try { await navigator.clipboard.writeText(text); } catch {}
+      const btn = $("copyTextBtn");
+      const orig = btn.textContent;
+      btn.textContent = "Скопировано ✓";
+      btn.style.background = "#34c759";
+      btn.style.color = "#ffffff";
+      setTimeout(() => { btn.textContent = orig; btn.style.background = ""; btn.style.color = ""; }, 1600);
+    });
+
+    $("propertyTitle").textContent = CONFIG.title;
+    syncControls();
+    render();
+  </script>
+</body>
+</html>
